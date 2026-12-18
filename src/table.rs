@@ -28,14 +28,6 @@ impl CsvTableDelegate {
         self.row_order = (0..self.rows.len()).collect();
     }
 
-    fn raw_cell(&self, real_row_ix: usize, col_ix: usize) -> &str {
-        self.rows
-            .get(real_row_ix)
-            .and_then(|row| row.get(col_ix))
-            .map(SharedString::as_str)
-            .unwrap_or("")
-    }
-
     fn cell(&self, row_ix: usize, col_ix: usize) -> SharedString {
         self.row_order
             .get(row_ix)
@@ -44,6 +36,13 @@ impl CsvTableDelegate {
             .cloned()
             .unwrap_or_default()
     }
+}
+
+fn raw_cell(rows: &[Vec<SharedString>], real_row_ix: usize, col_ix: usize) -> &str {
+    rows.get(real_row_ix)
+        .and_then(|row| row.get(col_ix))
+        .map(SharedString::as_str)
+        .unwrap_or("")
 }
 
 impl TableDelegate for CsvTableDelegate {
@@ -71,21 +70,17 @@ impl TableDelegate for CsvTableDelegate {
         _: &mut Window,
         _: &mut Context<TableState<Self>>,
     ) {
-        match sort {
-            ColumnSort::Default => {
-                self.row_order = (0..self.rows.len()).collect();
-            }
-            ColumnSort::Ascending => {
-                self.row_order.sort_by(|&a, &b| {
-                    compare_cells(self.raw_cell(a, col_ix), self.raw_cell(b, col_ix))
-                });
-            }
-            ColumnSort::Descending => {
-                self.row_order.sort_by(|&a, &b| {
-                    compare_cells(self.raw_cell(b, col_ix), self.raw_cell(a, col_ix))
-                });
-            }
+        if matches!(sort, ColumnSort::Default) {
+            self.row_order = (0..self.rows.len()).collect();
+            return;
         }
+
+        let rows = &self.rows;
+        let descending = matches!(sort, ColumnSort::Descending);
+        self.row_order.sort_by(|&a, &b| {
+            let ord = compare_cells(raw_cell(rows, a, col_ix), raw_cell(rows, b, col_ix));
+            if descending { ord.reverse() } else { ord }
+        });
     }
 
     fn render_td(
