@@ -113,7 +113,8 @@ mod tests {
 
     #[test]
     fn parses_csv_and_estimates_widths() {
-        let input = "symbol,name,price\nAAPL,Apple Inc.,189.50\nNVDA,NVIDIA Corporation Long Name,875.30\n";
+        let input =
+            "symbol,name,price\nAAPL,Apple Inc.,189.50\nNVDA,NVIDIA Corporation Long Name,875.30\n";
         let data = CsvData::from_reader("stocks.csv".into(), b',', input.as_bytes()).unwrap();
 
         assert_eq!(data.file_name, "stocks.csv");
